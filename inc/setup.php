@@ -133,3 +133,24 @@ function storypress_author_posts_per_page( $query ) {
 	}
 }
 add_action( 'pre_get_posts', 'storypress_author_posts_per_page' );
+
+/**
+ * Keep public author archives reachable.
+ *
+ * Some security plugins (for example Secure Login Guard) redirect every
+ * author archive to the homepage from a template_redirect callback. That
+ * hides the very bylines this theme links to, so unhook that single
+ * callback before it runs. The guard keeps the theme working with or
+ * without the plugin, and priority 0 ensures we run before the plugin's
+ * priority 1 redirect.
+ */
+function storypress_allow_author_archives() {
+	if ( class_exists( 'SLG_Authentication' ) && method_exists( 'SLG_Authentication', 'instance' ) ) {
+		remove_action(
+			'template_redirect',
+			array( SLG_Authentication::instance(), 'block_author_enumeration' ),
+			1
+		);
+	}
+}
+add_action( 'template_redirect', 'storypress_allow_author_archives', 0 );
