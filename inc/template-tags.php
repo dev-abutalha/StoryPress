@@ -137,3 +137,85 @@ function storypress_author_box() {
 	echo '<a class="author-box__link button" href="' . esc_url( $url ) . '" rel="author">' . esc_html__( 'About the author', 'storypress' ) . '</a>';
 	echo '</aside>';
 }
+
+/**
+ * Social networks an author can list on their profile (Users → Profile).
+ * Reuses the icons from the site-wide social links.
+ */
+function storypress_author_social_keys() {
+	return array( 'twitter', 'facebook', 'instagram', 'linkedin', 'youtube', 'pinterest', 'tiktok' );
+}
+
+function storypress_author_contact_methods( $methods ) {
+	$networks = storypress_social_networks();
+	foreach ( storypress_author_social_keys() as $key ) {
+		if ( isset( $networks[ $key ] ) ) {
+			/* translators: %s: social network name. */
+			$methods[ 'storypress_' . $key ] = sprintf( __( '%s profile URL', 'storypress' ), $networks[ $key ]['label'] );
+		}
+	}
+	return $methods;
+}
+add_filter( 'user_contactmethods', 'storypress_author_contact_methods' );
+
+/**
+ * Collect everything the author page shows about a user.
+ *
+ * @param int $author_id User ID.
+ * @return array
+ */
+function storypress_get_author_profile( $author_id ) {
+	$author_id = (int) $author_id;
+	$profile   = array(
+		'name'        => get_the_author_meta( 'display_name', $author_id ),
+		'bio'         => trim( (string) get_the_author_meta( 'description', $author_id ) ),
+		'website'     => get_the_author_meta( 'user_url', $author_id ),
+		'post_count'  => (int) count_user_posts( $author_id, 'post', true ),
+		'topics'      => array(),
+		'social'      => array(),
+	);
+
+	// Social profiles added on the user's profile screen.
+	$networks = storypress_social_networks();
+	foreach ( storypress_author_social_keys() as $key ) {
+		$url = get_the_author_meta( 'storypress_' . $key, $author_id );
+		if ( $url && isset( $networks[ $key ] ) ) {
+			$profile['social'][] = array( 'url' => $url, 'label' => $networks[ $key ]['label'], 'icon' => $networks[ $key ]['icon'] );
+		}
+	}
+
+	if ( ! $profile['post_count'] ) {
+		return $profile;
+	}
+
+	$post_ids = get_posts(
+		array(
+			'author'           => $author_id,
+			'post_type'        => 'post',
+			'post_status'      => 'publish',
+			'posts_per_page'   => 500,
+			'fields'           => 'ids',
+			'no_found_rows'    => true,
+			'suppress_filters' => false,
+		)
+	);
+
+	if ( $post_ids ) {
+		// Rank the author's categories by how many of their posts use them.
+		$terms  = wp_get_object_terms( $post_ids, 'category', array( 'fields' => 'all_with_object_id' ) );
+		$counts = array();
+		$by_id  = array();
+		if ( ! is_wp_error( $terms ) ) {
+			foreach ( $terms as $term ) {
+				$counts[ $term->term_id ] = isset( $counts[ $term->term_id ] ) ? $counts[ $term->term_id ] + 1 : 1;
+				$by_id[ $term->term_id ]  = $term;
+			}
+		}
+		arsort( $counts );
+		foreach ( array_slice( array_keys( $counts ), 0, 6 ) as $term_id ) {
+			$profile['topics'][] = $by_id[ $term_id ];
+		}
+	}
+
+	return $profile;
+}

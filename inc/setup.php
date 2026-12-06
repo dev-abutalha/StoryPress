@@ -123,3 +123,13 @@ function storypress_admin_term_assets( $hook ) {
 	wp_enqueue_script( 'storypress-options', STORYPRESS_URI . '/assets/js/admin-options.js', array( 'media-editor' ), STORYPRESS_VERSION, true );
 }
 add_action( 'admin_enqueue_scripts', 'storypress_admin_term_assets' );
+
+/**
+ * Author pages list 9 articles per page.
+ */
+function storypress_author_posts_per_page( $query ) {
+	if ( ! is_admin() && $query->is_main_query() && $query->is_author() ) {
+		$query->set( 'posts_per_page', 9 );
+	}
+}
+add_action( 'pre_get_posts', 'storypress_author_posts_per_page' );
