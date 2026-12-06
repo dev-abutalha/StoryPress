@@ -154,3 +154,17 @@ function storypress_allow_author_archives() {
 	}
 }
 add_action( 'template_redirect', 'storypress_allow_author_archives', 0 );
+
+/**
+ * One-time browser cache reset for the author-page fix.
+ *
+ * The old author redirect was a 301, which browsers cache permanently.
+ * Visiting any page with ?storypress-clear-cache=1 sends Clear-Site-Data
+ * so the browser drops that cached redirect and re-fetches author pages.
+ */
+function storypress_maybe_clear_browser_cache() {
+	if ( isset( $_GET['storypress-clear-cache'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		header( 'Clear-Site-Data: "cache"' );
+	}
+}
+add_action( 'template_redirect', 'storypress_maybe_clear_browser_cache', 0 );
