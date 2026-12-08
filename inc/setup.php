@@ -189,8 +189,34 @@ add_action( 'wp_ajax_storypress_clear_cache', 'storypress_clear_cache_endpoint' 
 add_action( 'wp_ajax_nopriv_storypress_clear_cache', 'storypress_clear_cache_endpoint' );
 
 function storypress_version_check_script() {
-	$version = wp_json_encode( STORYPRESS_VERSION );
+	$version = wp_json_encode( storypress_cache_version() );
 	$url     = wp_json_encode( admin_url( 'admin-ajax.php?action=storypress_clear_cache' ) );
 	echo '<script>(function(){try{var k="storypress-version",v=' . $version . ';if(localStorage.getItem(k)===v){return;}fetch(' . $url . ',{cache:"no-store",credentials:"same-origin"}).then(function(r){if(r.ok){localStorage.setItem(k,v);}});}catch(e){}})();</script>' . "\n";
 }
 add_action( 'wp_footer', 'storypress_version_check_script', 99 );
+
+/**
+ * "Clear cache" button in Theme Settings > Performance.
+ *
+ * Purges the server page cache (LiteSpeed Cache, if active) and the object
+ * cache, and changes the cache token so every visitor's browser clears its
+ * cached files and redirects once on the next visit. The admin's own browser
+ * is cleared straight away via Clear-Site-Data on this response.
+ */
+function storypress_purge_cache() {
+	if ( ! current_user_can( 'manage_options' ) ) {
+		wp_die( esc_html__( 'You are not allowed to clear the cache.', 'storypress' ), 403 );
+	}
+	check_admin_referer( 'storypress_purge_cache' );
+
+	update_option( 'storypress_cache_token', time(), false );
+	do_action( 'litespeed_purge_all' );
+	wp_cache_flush();
+
+	if ( is_ssl() ) {
+		header( 'Clear-Site-Data: "cache"' );
+	}
+	wp_safe_redirect( admin_url( 'admin.php?page=storypress-settings&storypress-cache-cleared=1#performance' ) );
+	exit;
+}
+add_action( 'admin_post_storypress_purge_cache', 'storypress_purge_cache' );

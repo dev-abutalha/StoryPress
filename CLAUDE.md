@@ -13,7 +13,8 @@ After every change to the theme (PHP, CSS, JS, templates), bump `Version:` in `s
 
 Bumping it makes browsers fetch the new files:
 - Every theme CSS/JS URL carries `?ver=<version>.<file-mtime>`, so a new version gives new URLs.
-- `storypress_reset_cache_on_version_change()` (`inc/setup.php`) sends `Clear-Site-Data: "cache"` once to each browser that last saw an older version.
+- `storypress_version_check_script()` (`inc/setup.php`) makes each browser clear its cache once when the version changes (via an admin-ajax call that sends `Clear-Site-Data: "cache"`).
+- Theme Settings > Performance > **Clear cache** does the same without a version bump: it changes `storypress_cache_token` (see `storypress_cache_version()`) and purges LiteSpeed Cache.
 
 ## Enqueuing assets
 

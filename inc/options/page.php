@@ -30,6 +30,9 @@ function storypress_options_page(){if(!current_user_can('manage_options'))return
 </a>
 </header>
 <?php settings_errors(); ?>
+<?php if ( isset( $_GET['storypress-cache-cleared'] ) ) : // phpcs:ignore WordPress.Security.NonceVerification.Recommended ?>
+<div class="notice notice-success is-dismissible"><p><?php esc_html_e( 'Cache cleared. Visitors’ browsers will load fresh files on their next visit.', 'storypress' ); ?></p></div>
+<?php endif; ?>
 <form action="options.php" method="post" class="storypress-settings__form">
 <?php settings_fields('storypress_options_group'); ?>
 <nav class="storypress-tabs" role="tablist" aria-label="<?php esc_attr_e('Theme settings sections','storypress'); ?>">
@@ -295,6 +298,15 @@ function storypress_options_page(){if(!current_user_can('manage_options'))return
 <div class="storypress-card__head"><strong><?php esc_html_e('Unused features','storypress'); ?></strong><p><?php esc_html_e('Everything here is safe to disable and saves a little work for the browser.','storypress'); ?></p></div>
 <div class="storypress-toggle-grid"><?php storypress_option_checkbox('perf_remove_emoji',__('Remove emoji scripts','storypress'),__('Drops the emoji style and script WordPress loads in every page.','storypress'));storypress_option_checkbox('perf_disable_trackbacks',__('Disable pingbacks & trackbacks','storypress'),__('Stops cross-site ping traffic and removes the X-Pingback response header.','storypress'));storypress_option_checkbox('perf_disable_embeds',__('Disable oEmbed embeds','storypress'),__('Removes embed discovery links, scripts, and the oEmbed REST route.','storypress')); ?></div>
 </div>
+<div class="storypress-card">
+<div class="storypress-control">
+<div>
+<strong><?php esc_html_e('Clear cache','storypress'); ?></strong>
+<p><?php esc_html_e('Purges the server page cache and makes every visitor’s browser drop its cached pages, files, and old redirects once, so the latest changes show without a manual cache clear.','storypress'); ?></p>
+</div>
+<button type="submit" form="storypress-purge-cache-form" class="button button-secondary storypress-clear-cache-button"><?php esc_html_e('Clear cache','storypress'); ?></button>
+</div>
+</div>
 </section>
 </div>
 <footer class="storypress-savebar">
@@ -307,6 +319,10 @@ function storypress_options_page(){if(!current_user_can('manage_options'))return
 <span class="storypress-save-spinner" aria-hidden="true" hidden></span>
 </button>
 </footer>
+</form>
+<form id="storypress-purge-cache-form" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" method="post" hidden>
+<input type="hidden" name="action" value="storypress_purge_cache">
+<?php wp_nonce_field( 'storypress_purge_cache' ); ?>
 </form>
 </div>
 <?php }
