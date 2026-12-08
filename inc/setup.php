@@ -172,31 +172,25 @@ add_action( 'template_redirect', 'storypress_maybe_clear_browser_cache', 0 );
 /**
  * Automatic browser cache reset when the theme version changes.
  *
- * Each browser remembers the theme version it last saw in a cookie. When
- * style.css gets a new Version, the next page load sends Clear-Site-Data so
- * that browser drops its cached pages and files and loads the new ones.
- * This happens once per browser per version. (Clear-Site-Data needs HTTPS
- * or localhost; theme CSS/JS are refreshed via ?ver= everywhere regardless.)
+ * Pages may be served from a page cache (LiteSpeed, Cloudflare), so this
+ * runs in the browser: a tiny inline script compares the theme version in
+ * the page with the one this browser last saw (localStorage). If they differ,
+ * or the browser has never seen one, it calls an admin-ajax endpoint (never
+ * page-cached) that answers with Clear-Site-Data: "cache". The browser then
+ * drops its cached files and redirects (such as old 301s) once per version.
  */
-function storypress_reset_cache_on_version_change() {
-	if ( is_admin() || wp_doing_ajax() || headers_sent() || 'GET' !== ( isset( $_SERVER['REQUEST_METHOD'] ) ? $_SERVER['REQUEST_METHOD'] : '' ) ) { // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
-		return;
-	}
-	$cookie = 'storypress_version';
-	$seen   = isset( $_COOKIE[ $cookie ] ) ? sanitize_text_field( wp_unslash( $_COOKIE[ $cookie ] ) ) : '';
-	if ( $seen === STORYPRESS_VERSION ) {
-		return;
-	}
-	if ( '' !== $seen ) {
-		header( 'Clear-Site-Data: "cache"' );
-	}
-	setcookie( $cookie, STORYPRESS_VERSION, array(
-		'expires'  => time() + YEAR_IN_SECONDS,
-		'path'     => COOKIEPATH ? COOKIEPATH : '/',
-		'domain'   => COOKIE_DOMAIN,
-		'secure'   => is_ssl(),
-		'httponly' => true,
-		'samesite' => 'Lax',
-	) );
+function storypress_clear_cache_endpoint() {
+	nocache_headers();
+	header( 'Clear-Site-Data: "cache"' );
+	status_header( 204 );
+	exit;
 }
-add_action( 'template_redirect', 'storypress_reset_cache_on_version_change', 0 );
+add_action( 'wp_ajax_storypress_clear_cache', 'storypress_clear_cache_endpoint' );
+add_action( 'wp_ajax_nopriv_storypress_clear_cache', 'storypress_clear_cache_endpoint' );
+
+function storypress_version_check_script() {
+	$version = wp_json_encode( STORYPRESS_VERSION );
+	$url     = wp_json_encode( admin_url( 'admin-ajax.php?action=storypress_clear_cache' ) );
+	echo '<script>(function(){try{var k="storypress-version",v=' . $version . ';if(localStorage.getItem(k)===v){return;}fetch(' . $url . ',{cache:"no-store",credentials:"same-origin"}).then(function(r){if(r.ok){localStorage.setItem(k,v);}});}catch(e){}})();</script>' . "\n";
+}
+add_action( 'wp_footer', 'storypress_version_check_script', 99 );
