@@ -318,8 +318,8 @@ add_action( 'admin_enqueue_scripts', function ( $hook ) {
 		return;
 	}
 	wp_enqueue_media();
-	wp_enqueue_style( 'storypress-options', STORYPRESS_URI . '/assets/css/admin-options.css', array(), STORYPRESS_VERSION );
+	wp_enqueue_style( 'storypress-options', STORYPRESS_URI . '/assets/css/admin-options.css', array(), storypress_asset_version( 'assets/css/admin-options.css' ) );
 	wp_add_inline_style( 'storypress-options', '.storypress-savebar .storypress-save-button{display:inline-flex;width:150px;align-items:center;justify-content:center;gap:8px;box-sizing:border-box}.storypress-savebar .storypress-save-button.is-loading{opacity:.75;cursor:progress}.storypress-save-spinner{display:inline-block;width:16px;height:16px;flex:0 0 16px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:storypress-save-spin .7s linear infinite;vertical-align:middle}.storypress-save-spinner[hidden]{display:none}@keyframes storypress-save-spin{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.storypress-save-spinner{animation-duration:1.5s}}' );
 	wp_add_inline_style( 'storypress-options', '.storypress-settings.wrap{margin:0 0 36px}.storypress-settings__header{border-radius:0}.storypress-savebar .storypress-save-button,.storypress-savebar .storypress-save-button:hover,.storypress-savebar .storypress-save-button:focus{color:#fff}' );
-	wp_enqueue_script( 'storypress-options', STORYPRESS_URI . '/assets/js/admin-options.js', array( 'media-editor' ), STORYPRESS_VERSION, true );
+	wp_enqueue_script( 'storypress-options', STORYPRESS_URI . '/assets/js/admin-options.js', array( 'media-editor' ), storypress_asset_version( 'assets/js/admin-options.js' ), true );
 } );

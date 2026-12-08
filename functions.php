@@ -9,9 +9,30 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'STORYPRESS_VERSION', '0.5.0' );
+/*
+ * Theme version: the ONE place it lives is the "Version:" line in style.css.
+ * Bump it after every change; every theme CSS/JS URL carries it as ?ver=,
+ * so browsers download fresh files instead of using their cached copies.
+ */
+define( 'STORYPRESS_VERSION', (string) wp_get_theme( get_template() )->get( 'Version' ) );
 define( 'STORYPRESS_DIR', get_template_directory() );
 define( 'STORYPRESS_URI', get_template_directory_uri() );
+
+/**
+ * Cache-busting version for a theme asset.
+ *
+ * Returns the theme version plus the file's last-modified time, so a URL
+ * changes when the theme version is bumped AND whenever the file itself is
+ * edited (handy during development, even if a bump is forgotten).
+ *
+ * @param string $relative_path Path inside the theme, e.g. 'assets/css/main.css'.
+ * @return string
+ */
+function storypress_asset_version( $relative_path ) {
+	$file = STORYPRESS_DIR . '/' . ltrim( $relative_path, '/' );
+	$time = file_exists( $file ) ? filemtime( $file ) : false;
+	return $time ? STORYPRESS_VERSION . '.' . $time : STORYPRESS_VERSION;
+}
 
 require STORYPRESS_DIR . '/inc/setup.php';
 require STORYPRESS_DIR . '/inc/enqueue.php';

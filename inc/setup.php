@@ -119,8 +119,8 @@ function storypress_admin_term_assets( $hook ) {
 	$screen = get_current_screen();
 	if ( ! $screen || 'category' !== $screen->taxonomy ) { return; }
 	wp_enqueue_media();
-	wp_enqueue_style( 'storypress-options', STORYPRESS_URI . '/assets/css/admin-options.css', array(), STORYPRESS_VERSION );
-	wp_enqueue_script( 'storypress-options', STORYPRESS_URI . '/assets/js/admin-options.js', array( 'media-editor' ), STORYPRESS_VERSION, true );
+	wp_enqueue_style( 'storypress-options', STORYPRESS_URI . '/assets/css/admin-options.css', array(), storypress_asset_version( 'assets/css/admin-options.css' ) );
+	wp_enqueue_script( 'storypress-options', STORYPRESS_URI . '/assets/js/admin-options.js', array( 'media-editor' ), storypress_asset_version( 'assets/js/admin-options.js' ), true );
 }
 add_action( 'admin_enqueue_scripts', 'storypress_admin_term_assets' );
 
@@ -168,3 +168,35 @@ function storypress_maybe_clear_browser_cache() {
 	}
 }
 add_action( 'template_redirect', 'storypress_maybe_clear_browser_cache', 0 );
+
+/**
+ * Automatic browser cache reset when the theme version changes.
+ *
+ * Each browser remembers the theme version it last saw in a cookie. When
+ * style.css gets a new Version, the next page load sends Clear-Site-Data so
+ * that browser drops its cached pages and files and loads the new ones.
+ * This happens once per browser per version. (Clear-Site-Data needs HTTPS
+ * or localhost; theme CSS/JS are refreshed via ?ver= everywhere regardless.)
+ */
+function storypress_reset_cache_on_version_change() {
+	if ( is_admin() || wp_doing_ajax() || headers_sent() || 'GET' !== ( isset( $_SERVER['REQUEST_METHOD'] ) ? $_SERVER['REQUEST_METHOD'] : '' ) ) { // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+		return;
+	}
+	$cookie = 'storypress_version';
+	$seen   = isset( $_COOKIE[ $cookie ] ) ? sanitize_text_field( wp_unslash( $_COOKIE[ $cookie ] ) ) : '';
+	if ( $seen === STORYPRESS_VERSION ) {
+		return;
+	}
+	if ( '' !== $seen ) {
+		header( 'Clear-Site-Data: "cache"' );
+	}
+	setcookie( $cookie, STORYPRESS_VERSION, array(
+		'expires'  => time() + YEAR_IN_SECONDS,
+		'path'     => COOKIEPATH ? COOKIEPATH : '/',
+		'domain'   => COOKIE_DOMAIN,
+		'secure'   => is_ssl(),
+		'httponly' => true,
+		'samesite' => 'Lax',
+	) );
+}
+add_action( 'template_redirect', 'storypress_reset_cache_on_version_change', 0 );
