@@ -135,6 +135,27 @@ function storypress_author_posts_per_page( $query ) {
 add_action( 'pre_get_posts', 'storypress_author_posts_per_page' );
 
 /**
+ * Keep the static front page and posts page out of search results.
+ *
+ * WordPress searches every public post type by default, so the "Home" page
+ * that renders the front page shows up as a duplicate listing whenever a
+ * search term matches it. Those pages are navigation, not content, so drop
+ * them from searches while keeping other pages (About, Contact, ...) findable.
+ */
+function storypress_exclude_front_page_from_search( $query ) {
+	if ( is_admin() || ! $query->is_main_query() || ! $query->is_search() ) {
+		return;
+	}
+	$exclude = array_filter( array( absint( get_option( 'page_on_front' ) ), absint( get_option( 'page_for_posts' ) ) ) );
+	if ( ! $exclude ) {
+		return;
+	}
+	$already = (array) $query->get( 'post__not_in' );
+	$query->set( 'post__not_in', array_values( array_unique( array_merge( $already, $exclude ) ) ) );
+}
+add_action( 'pre_get_posts', 'storypress_exclude_front_page_from_search' );
+
+/**
  * Keep public author archives reachable.
  *
  * Some security plugins (for example Secure Login Guard) redirect every
