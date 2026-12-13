@@ -135,25 +135,20 @@ function storypress_author_posts_per_page( $query ) {
 add_action( 'pre_get_posts', 'storypress_author_posts_per_page' );
 
 /**
- * Keep the static front page and posts page out of search results.
+ * Search blog posts only.
  *
- * WordPress searches every public post type by default, so the "Home" page
- * that renders the front page shows up as a duplicate listing whenever a
- * search term matches it. Those pages are navigation, not content, so drop
- * them from searches while keeping other pages (About, Contact, ...) findable.
+ * WordPress searches every public post type by default, so pages such as the
+ * "Home" front page turned up as duplicate listings beside real articles.
+ * Restricting the main search query to posts keeps site search focused on
+ * stories.
  */
-function storypress_exclude_front_page_from_search( $query ) {
+function storypress_search_posts_only( $query ) {
 	if ( is_admin() || ! $query->is_main_query() || ! $query->is_search() ) {
 		return;
 	}
-	$exclude = array_filter( array( absint( get_option( 'page_on_front' ) ), absint( get_option( 'page_for_posts' ) ) ) );
-	if ( ! $exclude ) {
-		return;
-	}
-	$already = (array) $query->get( 'post__not_in' );
-	$query->set( 'post__not_in', array_values( array_unique( array_merge( $already, $exclude ) ) ) );
+	$query->set( 'post_type', 'post' );
 }
-add_action( 'pre_get_posts', 'storypress_exclude_front_page_from_search' );
+add_action( 'pre_get_posts', 'storypress_search_posts_only' );
 
 /**
  * Keep public author archives reachable.
