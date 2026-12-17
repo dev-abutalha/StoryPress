@@ -297,6 +297,15 @@ button,input{font:inherit}
 .empty-state .button{margin-top:1rem}
 
 
+/* Empty archive feeds: align the empty state with the archive header instead of
+   centering it in the middle of the column with a large offset. */
+.archive-layout .empty-state{padding:2.5rem 0 0;border-top:1px solid var(--line);text-align:left}
+.archive-layout .empty-state h1{font-size:clamp(1.7rem,3vw,2.3rem);line-height:1.08;letter-spacing:-.035em;margin:.2rem 0 .75rem}
+.archive-layout .empty-state p{max-width:40rem}
+.archive-layout .empty-state .search-form{margin:1.5rem 0 0}
+@media(max-width:760px){.archive-layout .empty-state{padding-top:2rem}}
+
+
 .navigation.pagination{padding-top:2rem}
 
 .storypress-pagination{width:100%;margin-top:4rem;padding-top:1.5rem;border-top:1px solid var(--line)}
